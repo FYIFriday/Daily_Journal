@@ -83,6 +83,10 @@ async function splash() {
 }
 
 async function boot() {
+  // Ask the browser not to evict this site's storage under pressure (best
+  // effort — unsupported or silently ignored on some browsers, notably iOS
+  // Safari, but harmless either way).
+  navigator.storage?.persist?.().catch(() => {});
   await store.init();
   // Re-render on live data pushes from other devices (Firebase only). With local
   // storage we always navigate explicitly, so a change-triggered re-render would

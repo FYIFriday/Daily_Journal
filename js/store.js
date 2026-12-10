@@ -139,7 +139,18 @@ function makeFirebaseBackend(config) {
     authMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
     fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
     const app = appMod.initializeApp(config);
-    auth = authMod.getAuth(app);
+    // Prefer localStorage-backed persistence over IndexedDB: on iOS Home Screen
+    // web apps, IndexedDB (the default) can silently fail to survive a
+    // relaunch even though localStorage does, which was forcing a fresh
+    // sign-in every time the app reopened. Falls back to IndexedDB, then
+    // in-memory, if localStorage is unavailable.
+    auth = authMod.initializeAuth(app, {
+      persistence: [
+        authMod.browserLocalPersistence,
+        authMod.indexedDBLocalPersistence,
+        authMod.inMemoryPersistence,
+      ],
+    });
     db = fsMod.getFirestore(app);
     // Resolve once the persisted session (if any) is restored; thereafter the
     // same listener reacts to every sign-in / sign-out.
