@@ -16,6 +16,7 @@ export const icons = {
   bold: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7a4 4 0 0 1 0 8H6z"/><path d="M6 12h8a4 4 0 0 1 0 8H6z"/></svg>`,
   italic: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg>`,
   underline: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" y1="21" x2="20" y2="21"/></svg>`,
+  trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`,
 };
 
 export function go(hash) { window.location.hash = hash; }
@@ -75,6 +76,30 @@ export function openMenu(fromEntry = false) {
   });
   document.body.appendChild(drawerEl);
   requestAnimationFrame(() => drawerEl.classList.add('open'));
+}
+
+// Small centered "are you sure?" dialog. Resolves true if the user confirms,
+// false if they cancel or dismiss. Used for destructive actions (delete).
+export function confirmDialog({ message, confirmLabel = 'Delete', cancelLabel = 'Cancel' }) {
+  return new Promise((resolve) => {
+    const overlay = el(`
+      <div class="confirm-overlay" role="alertdialog" aria-modal="true" aria-label="Confirm">
+        <div class="confirm-card">
+          <p class="confirm-msg">${message}</p>
+          <div class="confirm-actions">
+            <button class="btn-ghost sm" data-cancel>${cancelLabel}</button>
+            <button class="btn-danger sm" data-confirm>${confirmLabel}</button>
+          </div>
+        </div>
+      </div>`);
+    const close = (result) => { overlay.remove(); resolve(result); };
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay || e.target.closest('[data-cancel]')) close(false);
+      if (e.target.closest('[data-confirm]')) close(true);
+    });
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => overlay.classList.add('open'));
+  });
 }
 
 export function el(html) {

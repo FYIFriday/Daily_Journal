@@ -17,9 +17,10 @@
 //
 // An Entry looks like:
 //   { id, type:'memory'|'lesson', headline, body (sanitized HTML),
-//     createdAt (ISO), day (YYYY-MM-DD), inputMethod:'voice'|'keyboard',
+//     createdAt (ISO, editable by the user to backdate an entry),
+//     day (YYYY-MM-DD, always derived from createdAt), inputMethod:'voice'|'keyboard',
 //     location:{lat,lon,label}|null, weather:{tempC,tempF,code,text}|null,
-//     notes:[{id,text,createdAt}], updatedAt }
+//     images:[dataURL], notes:[{id,text,createdAt}], updatedAt }
 
 import { uid, dayKey } from './util.js';
 
@@ -37,11 +38,15 @@ function normalize(e) {
     headline: e.headline || '',
     body: e.body || '',
     createdAt: e.createdAt || new Date().toISOString(),
-    day: e.day || dayKey(new Date(e.createdAt || Date.now())),
+    // Always derived from createdAt (never trusted from the caller) so that
+    // backdating an entry correctly moves it to the right day/calendar cell.
+    day: dayKey(new Date(e.createdAt || Date.now())),
     inputMethod: e.inputMethod === 'voice' ? 'voice' : 'keyboard',
     location: e.location || null,
     weather: e.weather || null,
-    image: e.image || null,
+    // `images` is the current shape; `image` (singular) is kept readable for
+    // entries created before multi-photo support.
+    images: Array.isArray(e.images) ? e.images : (e.image ? [e.image] : []),
     notes: Array.isArray(e.notes) ? e.notes : [],
     updatedAt: e.updatedAt || e.createdAt || new Date().toISOString(),
   };

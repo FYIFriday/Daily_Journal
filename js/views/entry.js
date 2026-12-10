@@ -1,7 +1,7 @@
 // Read view for a single entry: context label, body, notes, add-note, edit.
 
 import { store } from '../store.js';
-import { icons, topBar, go, el } from '../ui.js';
+import { icons, topBar, go, el, confirmDialog } from '../ui.js';
 import { longDate, timeLabel, sanitizeRich, esc } from '../util.js';
 import { weatherEmoji } from '../weather.js';
 
@@ -19,9 +19,24 @@ export async function render(params) {
     title: kind === 'lesson' ? 'Lesson' : 'Memory',
     back: 'history',
     showMenu: false,
-    rightHtml: `<button class="iconbtn" data-edit aria-label="Edit entry">${icons.pencil}</button>`,
+    rightHtml: `
+      <button class="iconbtn" data-delete aria-label="Delete entry">${icons.trash}</button>
+      <button class="iconbtn" data-edit aria-label="Edit entry">${icons.pencil}</button>`,
   }));
   root.querySelector('[data-edit]').addEventListener('click', () => go(`#/edit/${entry.id}`));
+  root.querySelector('[data-delete]').addEventListener('click', async () => {
+    const ok = await confirmDialog({
+      message: `Delete this ${kind}? This can't be undone.`,
+      confirmLabel: 'Delete',
+    });
+    if (!ok) return;
+    try {
+      await store.remove(entry.id);
+      go('#/home');
+    } catch (err) {
+      alert('Could not delete: ' + err.message);
+    }
+  });
 
   const env = [];
   if (entry.location?.label) env.push(`📍 ${esc(entry.location.label)}`);
@@ -32,7 +47,7 @@ export async function render(params) {
       <div class="er-kind"><span class="dot dot-${kind}"></span>${kind === 'lesson' ? 'Lesson' : 'Memory'} · ${esc(entry.inputMethod === 'voice' ? 'spoken' : 'typed')}</div>
       <h2 class="er-headline">${esc(entry.headline || 'Untitled')}</h2>
       <div class="er-meta">${esc(longDate(entry.createdAt))} · ${esc(timeLabel(entry.createdAt))}${env.length ? ' · ' + env.join(' · ') : ''}</div>
-      ${entry.image ? `<img class="er-image" src="${entry.image}" alt="Entry photo"/>` : ''}
+      ${entry.images && entry.images.length ? `<div class="er-images">${entry.images.map((src, i) => `<img class="er-image" src="${src}" alt="Entry photo ${i + 1}"/>`).join('')}</div>` : ''}
       <article class="er-body">${sanitizeRich(entry.body) || '<em class="muted">No body.</em>'}</article>
     </main>`);
 
