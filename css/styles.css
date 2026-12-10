@@ -86,7 +86,7 @@ h1,h2,h3 { margin: 0; }
   flex: 1; text-align: center; font-size: 1.02rem; font-weight: 650;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.topbar-right { display: flex; justify-content: flex-end; min-width: 40px; }
+.topbar-right { display: flex; justify-content: flex-end; align-items: center; gap: .2rem; min-width: 40px; }
 .iconbtn {
   display: inline-flex; align-items: center; justify-content: center;
   width: 40px; height: 40px; border: none; border-radius: 12px;
@@ -213,7 +213,12 @@ a.cal-cell:active { outline: 2px solid var(--accent); }
 }
 .type-toggle button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 .editor[data-type="lesson"] .type-toggle button.on { color: var(--lesson); }
-.entry-meta { font-size: .78rem; color: var(--text-dim); display: flex; flex-wrap: wrap; gap: .3rem .7rem; }
+.entry-meta { font-size: .78rem; color: var(--text-dim); display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; }
+.meta-date-input {
+  font: inherit; font-size: .78rem; color: var(--text-dim); background: transparent;
+  border: none; border-bottom: 1px dashed var(--border); padding: 0 0 1px; border-radius: 0;
+}
+.meta-date-input:focus { border-bottom-color: var(--accent); outline: none; }
 .meta-env { display: inline-flex; gap: .6rem; }
 .env-loading { opacity: .6; }
 .headline-input {
@@ -259,15 +264,19 @@ a.cal-cell:active { outline: 2px solid var(--accent); }
   padding: .55rem .9rem; border-radius: 999px; font-weight: 600; font-size: .9rem;
 }
 .photo-btn:active { background: var(--surface-2); }
+.photo-grid { display: flex; flex-wrap: wrap; gap: .6rem; }
 .photo-thumb { position: relative; display: inline-block; max-width: 100%; }
 .photo-thumb img { max-width: 100%; max-height: 260px; border-radius: var(--radius-sm); display: block; border: 1px solid var(--border); }
+.photo-grid .photo-thumb { width: 130px; }
+.photo-grid .photo-thumb img { width: 130px; height: 130px; max-height: none; object-fit: cover; }
 .photo-remove {
   position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%;
   border: none; background: rgba(0,0,0,.6); color: #fff; font-size: .9rem; line-height: 1;
 }
 
 /* ---------------- Entry read ---------------- */
-.er-image { max-width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--border); margin: .4rem 0; display: block; }
+.er-images { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0; }
+.er-image { max-width: 100%; max-height: 260px; flex: 1 1 160px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); margin: 0; display: block; }
 .daylink { display: inline-block; margin-top: .4rem; color: var(--accent); }
 .entry-read { display: flex; flex-direction: column; gap: .5rem; }
 .er-kind { font-size: .75rem; color: var(--text-dim); display: flex; align-items: center; gap: .4rem; text-transform: capitalize; }
@@ -382,3 +391,19 @@ a.cal-cell:active { outline: 2px solid var(--accent); }
 .drawer-item:active { background: var(--surface-2); }
 .di-icon { width: 22px; height: 22px; color: var(--text-dim); display: inline-flex; }
 .di-icon svg { width: 22px; height: 22px; }
+
+/* ---------------- Confirm dialog ---------------- */
+.confirm-overlay {
+  position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.4);
+  display: flex; align-items: center; justify-content: center; padding: 1.2rem;
+  opacity: 0; transition: opacity .2s;
+}
+.confirm-overlay.open { opacity: 1; }
+.confirm-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  box-shadow: var(--shadow); padding: 1.2rem; width: min(100%, 340px);
+  transform: scale(.95); transition: transform .2s;
+}
+.confirm-overlay.open .confirm-card { transform: scale(1); }
+.confirm-msg { margin: 0 0 1rem; font-size: .98rem; line-height: 1.5; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: .6rem; }

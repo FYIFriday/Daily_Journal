@@ -2,7 +2,7 @@
 
 import { store } from '../store.js';
 import { icons, topBar, go, el } from '../ui.js';
-import { longDate, timeLabel, sanitizeRich, esc, fileToResizedDataURL } from '../util.js';
+import { sanitizeRich, esc, fileToResizedDataURL, toDatetimeLocal, fromDatetimeLocal } from '../util.js';
 import { fetchContext, weatherEmoji } from '../weather.js';
 import { speechSupported, isIOS, startDictation } from '../speech.js';
 
@@ -16,8 +16,8 @@ export async function render(params) {
   let inputMethod = existing?.inputMethod || (params.input === 'voice' ? 'voice' : 'keyboard');
   let location = existing?.location || null;
   let weather = existing?.weather || null;
-  let image = existing?.image || null;
-  const createdAt = existing?.createdAt || new Date().toISOString();
+  let images = existing?.images ? [...existing.images] : [];
+  let createdAt = existing?.createdAt || new Date().toISOString();
 
   const root = el('<div class="view editor"></div>');
   root.appendChild(topBar({
@@ -45,12 +45,16 @@ export async function render(params) {
   root.dataset.type = type;
   main.appendChild(toggle);
 
-  // --- Auto meta label: date · time · location · weather ---
+  // --- Meta row: editable date/time (autofills to now, backdatable) + location/weather ---
   const meta = el(`
     <div class="entry-meta" aria-label="Entry context">
-      <span class="meta-date">${esc(longDate(createdAt))} · ${esc(timeLabel(createdAt))}</span>
+      <input type="datetime-local" class="meta-date-input" data-created
+        value="${esc(toDatetimeLocal(createdAt))}" aria-label="Entry date and time" />
       <span class="meta-env" data-env>${renderEnv(location, weather)}</span>
     </div>`);
+  meta.querySelector('[data-created]').addEventListener('change', (e) => {
+    if (e.target.value) createdAt = fromDatetimeLocal(e.target.value);
+  });
   main.appendChild(meta);
 
   // --- Headline ---
@@ -82,32 +86,40 @@ export async function render(params) {
     document.execCommand(b.dataset.cmd, false);
   });
 
-  // --- Photo ---
+  // --- Photos (multiple) ---
   const photoRow = el(`
     <div class="photo-row">
-      <label class="photo-btn">📷 <span>Add photo</span>
-        <input type="file" accept="image/*" hidden data-photo />
+      <label class="photo-btn">📷 <span>Add photos</span>
+        <input type="file" accept="image/*" multiple hidden data-photo />
       </label>
-      <div class="photo-preview" data-preview></div>
+      <div class="photo-grid" data-preview></div>
     </div>`);
   const preview = photoRow.querySelector('[data-preview]');
   const photoInput = photoRow.querySelector('[data-photo]');
   const captionText = () => photoRow.querySelector('.photo-btn span');
 
   function renderPreview() {
-    preview.innerHTML = image
-      ? `<div class="photo-thumb"><img src="${image}" alt="Attached photo"/><button type="button" class="photo-remove" data-remove aria-label="Remove photo">✕</button></div>`
-      : '';
-    captionText().textContent = image ? 'Replace photo' : 'Add photo';
-    const rm = preview.querySelector('[data-remove]');
-    if (rm) rm.addEventListener('click', () => { image = null; renderPreview(); });
+    preview.innerHTML = images.map((src, i) => `
+      <div class="photo-thumb" data-idx="${i}">
+        <img src="${src}" alt="Attached photo ${i + 1}"/>
+        <button type="button" class="photo-remove" data-remove aria-label="Remove photo">✕</button>
+      </div>`).join('');
+    captionText().textContent = images.length ? 'Add more photos' : 'Add photos';
+    preview.querySelectorAll('[data-remove]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        images.splice(Number(btn.closest('[data-idx]').dataset.idx), 1);
+        renderPreview();
+      });
+    });
   }
   photoInput.addEventListener('change', async () => {
-    const file = photoInput.files[0];
-    if (!file) return;
+    const files = [...photoInput.files];
+    if (!files.length) return;
     captionText().textContent = 'Processing…';
     try {
-      image = await fileToResizedDataURL(file, 1024, 0.7);
+      for (const file of files) {
+        images.push(await fileToResizedDataURL(file, 1024, 0.7));
+      }
     } catch (e) {
       alert('Could not add that image: ' + e.message);
     }
@@ -133,9 +145,10 @@ export async function render(params) {
       inputMethod,
       location,
       weather,
-      image,
+      images,
+      createdAt,
     };
-    if (!payload.headline && !payload.body.trim() && !image) {
+    if (!payload.headline && !payload.body.trim() && !images.length) {
       headline.focus();
       headline.classList.add('shake');
       setTimeout(() => headline.classList.remove('shake'), 500);
@@ -147,7 +160,7 @@ export async function render(params) {
         go(`#/entry/${existing.id}`);
       } else {
         // A freshly captured entry returns the user to the homepage.
-        await store.add({ ...payload, createdAt });
+        await store.add(payload);
         go('#/home');
       }
     } catch (err) {

@@ -37,6 +37,19 @@ export function timeLabel(input) {
   return `${h}:${m} ${ampm}`;
 }
 
+// Local value for <input type="datetime-local">, e.g. "2026-12-05T14:30".
+export function toDatetimeLocal(input) {
+  const d = typeof input === 'string' ? new Date(input) : input;
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// Inverse of toDatetimeLocal: the input's value (no timezone) is parsed as
+// local time, then returned as an ISO string for storage.
+export function fromDatetimeLocal(value) {
+  return new Date(value).toISOString();
+}
+
 export function monthName(i) { return MONTHS[i]; }
 export function weekdayName(i) { return WEEKDAYS[i]; }
 export function weekdayShort(i) { return WEEKDAYS_SHORT[i]; }
